@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        h1, h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+            font-weight: bold;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        button.secondary {
+            background: #48bb78;
+        }
+
+        button.secondary:hover {
+            background: #38a169;
+        }
+
+        button.danger {
+            background: #f56565;
+        }
+
+        button.danger:hover {
+            background: #e53e3e;
+        }
+
+        .todo-item {
+            background: #f7fafc;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+        }
+
+        .todo-item.completed {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+
+        .todo-content {
+            flex: 1;
+        }
+
+        .todo-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .todo-description {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .todo-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .todo-actions button {
+            padding: 5px 10px;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .message {
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .message.success {
+            background: #c6f6d5;
+            color: #22543d;
+            border: 1px solid #9ae6b4;
+        }
+
+        .message.error {
+            background: #fed7d7;
+            color: #742a2a;
+            border: 1px solid #fc8181;
+        }
+
+        .user-info {
+            background: #edf2f7;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .admin-section {
+            background: #fef5e7;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            border: 2px solid #f39c12;
+        }
+
+        .admin-section h3 {
+            color: #d68910;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Todo App</h1>
+        <div id="message"></div>
+
+        <div id="loginSection" class="section active">
+            <h2>Logga in</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginUsername">Användarnamn:</label>
+                    <input type="text" id="loginUsername" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Lösenord:</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit">Logga in</button>
+                <button type="button" onclick="showRegister()" class="secondary">Registrera ny användare</button>
+            </form>
+        </div>
+
+        <div id="registerSection" class="section">
+            <h2>Registrera ny användare</h2>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="registerUsername">Användarnamn:</label>
+                    <input type="text" id="registerUsername" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword">Lösenord:</label>
+                    <input type="password" id="registerPassword" required>
+                </div>
+                <button type="submit">Registrera</button>
+                <button type="button" onclick="showLogin()" class="secondary">Tillbaka till inloggning</button>
+            </form>
+        </div>
+
+        <div id="todoSection" class="section">
+            <div class="user-info">
+                <span>Inloggad som: <strong id="currentUser"></strong> (<span id="userRole"></span>)</span>
+                <button onclick="logout()" class="danger">Logga ut</button>
+            </div>
+
+            <h2>Mina Todos</h2>
+            
+            <form id="todoForm">
+                <div class="form-group">
+                    <label for="todoTitle">Titel:</label>
+                    <input type="text" id="todoTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="todoDescription">Beskrivning:</label>
+                    <textarea id="todoDescription"></textarea>
+                </div>
+                <button type="submit" class="secondary">Lägg till Todo</button>
+            </form>
+
+            <div id="todoList"></div>
+
+            <div id="adminSection" class="admin-section" style="display: none;">
+                <h3>Administratörsfunktioner</h3>
+                <form id="addUserForm">
+                    <div class="form-group">
+                        <label for="newUsername">Användarnamn:</label>
+                        <input type="text" id="newUsername" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newPassword">Lösenord:</label>
+                        <input type="password" id="newPassword" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newRole">Roll:</label>
+                        <select id="newRole">
+                            <option value="User">User</option>
+                            <option value="Admin">Admin</option>
+                        </select>
+                    </div>
+                    <button type="submit">Lägg till användare</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://localhost:7134/api';
+        
+        function getToken() {
+            return localStorage.getItem('token');
+        }
+        
+        function setToken(token) {
+            localStorage.setItem('token', token);
+        }
+        
+        function removeToken() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+            localStorage.removeItem('role');
+        }
+        
+        // Visa meddelande till användaren
+        function showMessage(message, type = 'success') {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = message;
+            messageDiv.style.display = 'block';
+            
+            // Göm meddelandet efter 3 sekunder
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 3000);
+        }
+        
+        function showLogin() {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('loginSection').classList.add('active');
+        }
+        
+        function showRegister() {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('registerSection').classList.add('active');
+        }
+        
+        function showTodos() {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('todoSection').classList.add('active');
+            
+            document.getElementById('currentUser').textContent = localStorage.getItem('username');
+            document.getElementById('userRole').textContent = localStorage.getItem('role');
+            
+            if (localStorage.getItem('role') === 'Admin') {
+                document.getElementById('adminSection').style.display = 'block';
+            }
+            
+            loadTodos();
+        }
+        
+        // Logga in
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Spara token och användarinfo
+                    setToken(data.token);
+                    localStorage.setItem('username', data.username);
+                    localStorage.setItem('role', data.role);
+                    
+                    showMessage('Inloggning lyckades!');
+                    showTodos();
+                    
+                    // Rensa formuläret
+                    document.getElementById('loginForm').reset();
+                } else {
+                    showMessage(data.message || 'Inloggning misslyckades', 'error');
+                }
+            } catch (error) {
+                showMessage('Fel vid anslutning till servern', 'error');
+                console.error('Login error:', error);
+            }
+        });
+        
+        // Registrera ny användare
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('registerUsername').value;
+            const password = document.getElementById('registerPassword').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showMessage('Registrering lyckades! Du kan nu logga in.');
+                    showLogin();
+                    document.getElementById('registerForm').reset();
+                } else {
+                    showMessage(data.message || 'Registrering misslyckades', 'error');
+                }
+            } catch (error) {
+                showMessage('Fel vid anslutning till servern', 'error');
+                console.error('Register error:', error);
+            }
+        });
+        
+        // Lägg till ny todo
+        document.getElementById('todoForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const title = document.getElementById('todoTitle').value;
+            const description = document.getElementById('todoDescription').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/todo`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${getToken()}`
+                    },
+                    body: JSON.stringify({ title, description })
+                });
+                
+                if (response.ok) {
+                    showMessage('Todo tillagd!');
+                    document.getElementById('todoForm').reset();
+                    loadTodos();
+                } else {
+                    showMessage('Kunde inte lägga till todo', 'error');
+                }
+            } catch (error) {
+                showMessage('Fel vid anslutning till servern', 'error');
+                console.error('Add todo error:', error);
+            }
+        });
+        
+        // Ladda todos från servern
+        async function loadTodos() {
+            try {
+                const response = await fetch(`${API_URL}/todo`, {
+                    headers: {
+                        'Authorization': `Bearer ${getToken()}`
+                    }
+                });
+                
+                if (response.ok) {
+                    const todos = await response.json();
+                    displayTodos(todos);
+                } else if (response.status === 401) {
+                    showMessage('Din session har gått ut. Logga in igen.', 'error');
+                    logout();
+                }
+            } catch (error) {
+                showMessage('Kunde inte ladda todos', 'error');
+                console.error('Load todos error:', error);
+            }
+        }
+        
+        // Visa todos i listan
+        function displayTodos(todos) {
+            const todoList = document.getElementById('todoList');
+            
+            if (todos.length === 0) {
+                todoList.innerHTML = '<p style="margin-top: 20px; color: #666;">Inga todos ännu. Lägg till din första!</p>';
+                return;
+            }
+            
+            todoList.innerHTML = todos.map(todo => `
+                <div class="todo-item ${todo.isCompleted ? 'completed' : ''}">
+                    <div class="todo-content">
+                        <div class="todo-title">${todo.title}</div>
+                        ${todo.description ? `<div class="todo-description">${todo.description}</div>` : ''}
+                    </div>
+                    <div class="todo-actions">
+                        <button onclick="toggleTodo(${todo.id}, ${!todo.isCompleted})" class="secondary">
+                            ${todo.isCompleted ? 'Ångra' : 'Klar'}
+                        </button>
+                        <button onclick="deleteTodo(${todo.id})" class="danger">Ta bort</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Markera todo som klar/ej klar
+        async function toggleTodo(id, isCompleted) {
+            try {
+                const response = await fetch(`${API_URL}/todo/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${getToken()}`
+                    },
+                    body: JSON.stringify({ isCompleted })
+                });
+                
+                if (response.ok) {
+                    loadTodos();
+                }
+            } catch (error) {
+                showMessage('Kunde inte uppdatera todo', 'error');
+            }
+        }
+        
+        // Ta bort todo
+        async function deleteTodo(id) {
+            if (!confirm('Är du säker på att du vill ta bort denna todo?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/todo/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${getToken()}`
+                    }
+                });
+                
+                if (response.ok) {
+                    showMessage('Todo borttagen!');
+                    loadTodos();
+                }
+            } catch (error) {
+                showMessage('Kunde inte ta bort todo', 'error');
+            }
+        }
+        
+        // Admin: Lägg till ny användare
+        document.getElementById('addUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('newUsername').value;
+            const password = document.getElementById('newPassword').value;
+            const role = document.getElementById('newRole').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/add-user`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${getToken()}`
+                    },
+                    body: JSON.stringify({ username, password, role })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showMessage(data.message || 'Användare tillagd!');
+                    document.getElementById('addUserForm').reset();
+                } else {
+                    showMessage(data.message || 'Kunde inte lägga till användare', 'error');
+                }
+            } catch (error) {
+                showMessage('Fel vid anslutning till servern', 'error');
+            }
+        });
+        
+        // Logga ut
+        function logout() {
+            removeToken();
+            showLogin();
+            showMessage('Du har loggat ut');
+        }
+        
+        // Kontrollera om användaren redan är inloggad vid sidladdning
+        window.addEventListener('DOMContentLoaded', () => {
+            if (getToken()) {
+                showTodos();
+            }
+        });
+    </script>
+</body>
+</html>
